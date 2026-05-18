@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<h1>DSP Virtual Laboratory — FIR Filter Designer</h1>
+
+<div style="
+text-align:center;
+margin-bottom:20px;
+font-size:18px;
+font-weight:bold;
+color:#1e3a8a;
+">
+Created by Dr.S.RajeshKannan<br>
+Professor<br>
+St.Joseph's College of Engineering
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial, sans-serif;
+    background:#eef2f7;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    color:#111827;
+}
+
+.dashboard{
+    display:grid;
+    grid-template-columns:350px 1fr;
+    gap:20px;
+}
+
+.controls{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+    overflow-y:auto;
+    max-height:95vh;
+}
+
+.panel{
+    margin-bottom:25px;
+    border-bottom:1px solid #ddd;
+    padding-bottom:20px;
+}
+
+.panel h2{
+    margin-bottom:10px;
+    color:#1e3a8a;
+}
+
+label{
+    display:block;
+    margin-top:10px;
+    font-weight:bold;
+}
+
+input,select{
+    width:100%;
+    margin-top:5px;
+    padding:8px;
+}
+
+.value{
+    color:#2563eb;
+    font-weight:bold;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    background:#2563eb;
+    color:white;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+    margin-top:20px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+.visuals{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+.chart-card{
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+.full{
+    grid-column:1 / span 2;
+}
+
+.inference{
+    background:#eef4ff;
+    padding:15px;
+    border-radius:10px;
+    margin-top:20px;
+    line-height:1.6;
+}
+
+.metric{
+    background:#f9fafb;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+}
+
+@media(max-width:1000px){
+
+    .dashboard{
+        grid-template-columns:1fr;
+    }
+
+    .visuals{
+        grid-template-columns:1fr;
+    }
+
+    .full{
+        grid-column:auto;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>DSP Virtual Laboratory — FIR Filter Designer</h1>
+
+<div class="dashboard">
+
+<div class="controls">
+
+<!-- SIGNAL -->
+<div class="panel">
+
+<h2>Input Signal Generator</h2>
+
+<label>Signal Type</label>
+<select id="signalType">
+<option value="sine">Sine</option>
+<option value="square">Square</option>
+<option value="triangle">Triangle</option>
+</select>
+
+<label>Signal Frequency (Hz)</label>
+<input type="range" id="signalFreq" min="5" max="200" value="50">
+<span class="value" id="signalFreqVal">50</span>
+
+<label>Amplitude</label>
+<input type="range" id="signalAmp" min="1" max="10" value="5">
+<span class="value" id="signalAmpVal">5</span>
+
+</div>
+
+<!-- NOISE -->
+<div class="panel">
+
+<h2>Noise Injection</h2>
+
+<label>Noise Type</label>
+<select id="noiseType">
+<option value="high">High Frequency Noise</option>
+<option value="low">Low Frequency Noise</option>
+<option value="white">White Noise</option>
+</select>
+
+<label>Noise Frequency (Hz)</label>
+<input type="range" id="noiseFreq" min="10" max="400" value="250">
+<span class="value" id="noiseFreqVal">250</span>
+
+<label>Noise Amplitude</label>
+<input type="range" id="noiseAmp" min="1" max="10" value="3">
+<span class="value" id="noiseAmpVal">3</span>
+
+</div>
+
+<!-- FILTER -->
+<div class="panel">
+
+<h2>FIR Filter Designer</h2>
+
+<label>Filter Type</label>
+<select id="filterType">
+<option value="lowpass">Low Pass</option>
+<option value="highpass">High Pass</option>
+<option value="bandpass">Band Pass</option>
+</select>
+
+<label>Cutoff Frequency 1</label>
+<input type="range" id="cutoff1" min="10" max="400" value="100">
+<span class="value" id="cutoff1Val">100</span>
+
+<div id="cutoff2Section" style="display:none">
+
+<label>Cutoff Frequency 2</label>
+<input type="range" id="cutoff2" min="50" max="450" value="250">
+<span class="value" id="cutoff2Val">250</span>
+
+</div>
+
+<label>Number of Taps</label>
+<input type="range" id="taps" min="11" max="101" step="2" value="31">
+<span class="value" id="tapsVal">31</span>
+
+</div>
+
+<button onclick="runDSP()">Run Simulation</button>
+
+<div class="metric">
+<b>SNR Before Filtering:</b>
+<span id="snrBefore">0</span> dB
+</div>
+
+<div class="metric">
+<b>SNR After Filtering:</b>
+<span id="snrAfter">0</span> dB
+</div>
+
+<div class="inference">
+<h3>Educational Inference Engine</h3>
+<div id="inferenceText">
+Run the simulation to analyze filter performance.
+</div>
+</div>
+
+</div>
+
+<!-- VISUALS -->
+<div class="visuals">
+
+<div class="chart-card">
+<canvas id="originalChart"></canvas>
+</div>
+
+<div class="chart-card">
+<canvas id="noiseChart"></canvas>
+</div>
+
+<div class="chart-card full">
+<canvas id="distortedChart"></canvas>
+</div>
+
+<div class="chart-card">
+<canvas id="freqChart"></canvas>
+</div>
+
+<div class="chart-card">
+<canvas id="coeffChart"></canvas>
+</div>
+
+<div class="chart-card full">
+<canvas id="filteredChart"></canvas>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const fs=1000;
+const N=256;
+
+let charts=[];
+
+function updateValue(id,val){
+    document.getElementById(id).innerText=val;
+}
+
+[
+"signalFreq","signalAmp",
+"noiseFreq","noiseAmp",
+"cutoff1","cutoff2","taps"
+].forEach(id=>{
+
+    document.getElementById(id).oninput=function(){
+        updateValue(id+"Val",this.value);
+        runDSP();
+    };
+
+});
+
+document.getElementById("filterType").onchange=function(){
+
+    if(this.value==="bandpass")
+        document.getElementById("cutoff2Section").style.display="block";
+    else
+        document.getElementById("cutoff2Section").style.display="none";
+
+    runDSP();
+};
+
+document.getElementById("signalType").onchange=runDSP;
+document.getElementById("noiseType").onchange=runDSP;
+
+function sinc(x){
+
+    if(x===0) return 1;
+
+    return Math.sin(Math.PI*x)/(Math.PI*x);
+}
+
+function hamming(n,M){
+
+    return 0.54-0.46*Math.cos((2*Math.PI*n)/(M-1));
+}
+
+function designFIR(type,fc1,fc2,M){
+
+    let h=[];
+    let mid=(M-1)/2;
+
+    for(let n=0;n<M;n++){
+
+        let val=0;
+
+        if(type==="lowpass"){
+
+            val=2*(fc1/fs)*sinc(2*(fc1/fs)*(n-mid));
+
+        }
+
+        else if(type==="highpass"){
+
+            if(n===mid)
+                val=1-2*(fc1/fs);
+            else
+                val=-2*(fc1/fs)*sinc(2*(fc1/fs)*(n-mid));
+        }
+
+        else{
+
+            val=
+            2*(fc2/fs)*sinc(2*(fc2/fs)*(n-mid))
+            -
+            2*(fc1/fs)*sinc(2*(fc1/fs)*(n-mid));
+        }
+
+        val*=hamming(n,M);
+
+        h.push(val);
+    }
+
+    return h;
+}
+
+function applyFilter(signal,h){
+
+    let y=[];
+
+    for(let i=0;i<signal.length;i++){
+
+        let sum=0;
+
+        for(let j=0;j<h.length;j++){
+
+            if(i-j>=0)
+                sum+=h[j]*signal[i-j];
+        }
+
+        y.push(sum);
+    }
+
+    return y;
+}
+
+function createSignal(){
+
+    let signal=[];
+
+    const type=document.getElementById("signalType").value;
+
+    const f=parseFloat(document.getElementById("signalFreq").value);
+
+    const amp=parseFloat(document.getElementById("signalAmp").value);
+
+    for(let n=0;n<N;n++){
+
+        let t=n/fs;
+
+        let s=0;
+
+        if(type==="sine"){
+
+            s=amp*Math.sin(2*Math.PI*f*t);
+
+        }
+
+        else if(type==="square"){
+
+            s=amp*Math.sign(Math.sin(2*Math.PI*f*t));
+
+        }
+
+        else{
+
+            s=(2*amp/Math.PI)*Math.asin(Math.sin(2*Math.PI*f*t));
+        }
+
+        signal.push(s);
+    }
+
+    return signal;
+}
+
+function createNoise(){
+
+    let noise=[];
+
+    const type=document.getElementById("noiseType").value;
+
+    const f=parseFloat(document.getElementById("noiseFreq").value);
+
+    const amp=parseFloat(document.getElementById("noiseAmp").value);
+
+    for(let n=0;n<N;n++){
+
+        let t=n/fs;
+
+        let val=0;
+
+        if(type==="high"){
+
+            val=amp*Math.sin(2*Math.PI*f*t);
+
+        }
+
+        else if(type==="low"){
+
+            val=amp*Math.sin(2*Math.PI*(f/5)*t);
+
+        }
+
+        else{
+
+            val=amp*(Math.random()-0.5);
+        }
+
+        noise.push(val);
+    }
+
+    return noise;
+}
+
+function computeFreq(h){
+
+    let mag=[];
+
+    for(let k=0;k<N;k++){
+
+        let real=0;
+        let imag=0;
+
+        for(let n=0;n<h.length;n++){
+
+            real+=h[n]*Math.cos((2*Math.PI*k*n)/N);
+
+            imag-=h[n]*Math.sin((2*Math.PI*k*n)/N);
+        }
+
+        mag.push(Math.sqrt(real*real+imag*imag));
+    }
+
+    return mag;
+}
+
+function snr(signal,noise){
+
+    let sp=0;
+    let np=0;
+
+    for(let i=0;i<signal.length;i++){
+
+        sp+=signal[i]*signal[i];
+        np+=noise[i]*noise[i];
+    }
+
+    return 10*Math.log10(sp/np);
+}
+
+function plot(id,title,dataSets){
+
+    const ctx=document.getElementById(id);
+
+    const labels=[...Array(N).keys()];
+
+    let chart=new Chart(ctx,{
+
+        type:'line',
+
+        data:{
+            labels:labels,
+            datasets:dataSets
+        },
+
+        options:{
+            responsive:true,
+            plugins:{
+                title:{
+                    display:true,
+                    text:title
+                }
+            },
+            animation:false
+        }
+    });
+
+    charts.push(chart);
+}
+
+function generateInference(){
+
+    const noiseType=document.getElementById("noiseType").value;
+
+    const filter=document.getElementById("filterType").value;
+
+    const taps=parseInt(document.getElementById("taps").value);
+
+    let text="";
+
+    if(noiseType==="high" && filter==="lowpass"){
+
+        text+="✔ High-frequency noise identified.<br>";
+        text+="✔ Low Pass Filter is suitable.<br><br>";
+    }
+
+    if(noiseType==="low" && filter==="highpass"){
+
+        text+="✔ Low-frequency hum detected.<br>";
+        text+="✔ High Pass Filter recommended.<br><br>";
+    }
+
+    if(filter==="bandpass"){
+
+        text+="✔ Band Pass Filter selected for selective frequency extraction.<br><br>";
+    }
+
+    if(taps>60){
+
+        text+="✔ Higher taps improve attenuation and sharper transition bandwidth.<br><br>";
+    }
+
+    else{
+
+        text+="✔ Lower taps reduce computational complexity but may allow residual noise.<br><br>";
+    }
+
+    text+="✔ Best practice: cutoff frequency should be slightly above the signal frequency and away from noise frequency.";
+
+    document.getElementById("inferenceText").innerHTML=text;
+}
+
+function runDSP(){
+
+    charts.forEach(c=>c.destroy());
+    charts=[];
+
+    const signal=createSignal();
+
+    const noise=createNoise();
+
+    const distorted=signal.map((v,i)=>v+noise[i]);
+
+    const filter=document.getElementById("filterType").value;
+
+    const fc1=parseFloat(document.getElementById("cutoff1").value);
+
+    const fc2=parseFloat(document.getElementById("cutoff2").value);
+
+    const taps=parseInt(document.getElementById("taps").value);
+
+    const h=designFIR(filter,fc1,fc2,taps);
+
+    const filtered=applyFilter(distorted,h);
+
+    const response=computeFreq(h);
+
+    const residual=filtered.map((v,i)=>v-signal[i]);
+
+    const snrBeforeVal=snr(signal,noise);
+
+    const snrAfterVal=snr(signal,residual);
+
+    document.getElementById("snrBefore").innerText=
+    snrBeforeVal.toFixed(2);
+
+    document.getElementById("snrAfter").innerText=
+    snrAfterVal.toFixed(2);
+
+    plot(
+        "originalChart",
+        "Original Input Signal",
+        [
+            {
+                label:"Input Signal",
+                data:signal,
+                borderWidth:2
+            }
+        ]
+    );
+
+    plot(
+        "noiseChart",
+        "Noise Signal",
+        [
+            {
+                label:"Noise",
+                data:noise,
+                borderWidth:2
+            }
+        ]
+    );
+
+    plot(
+        "distortedChart",
+        "Distorted Signal",
+        [
+            {
+                label:"Signal + Noise",
+                data:distorted,
+                borderWidth:2
+            }
+        ]
+    );
+
+    plot(
+        "freqChart",
+        "FIR Frequency Response",
+        [
+            {
+                label:"Magnitude Response",
+                data:response,
+                borderWidth:2
+            }
+        ]
+    );
+
+    plot(
+        "coeffChart",
+        "FIR Coefficients h[n]",
+        [
+            {
+                label:"Coefficients",
+                data:h,
+                borderWidth:2
+            }
+        ]
+    );
+
+    plot(
+        "filteredChart",
+        "Filtered Output",
+        [
+            {
+                label:"Filtered Signal",
+                data:filtered,
+                borderWidth:2
+            },
+            {
+                label:"Original Signal",
+                data:signal,
+                borderWidth:2
+            }
+        ]
+    );
+
+    generateInference();
+}
+
+runDSP();
+
+</script>
+
+</body>
+</html>
